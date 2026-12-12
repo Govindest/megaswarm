@@ -667,13 +667,13 @@ def cmd_land(a):
             return reject(run, a.id, "checks failed on a clean merge (files ignored by git do not come along)\n" + why)
         run.s["head"] = merged
         st.update(status="landed", fail="", files=sorted(changed), checks=after["ran"], commit=commit,
-                  evidence="fail to pass" if not before["ok"] else "passed before too",
+                  evidence="failed before, pass now" if not before["ok"] else "passed before too",
                   minutes=round((time.time() - st["since"]) / 60, 1))
         run.log(f"land {a.id}")
         run.save()
         reset_integration(run)
         git("worktree", "remove", "--force", str(wt), cwd=root, check=False)
-        print(f"LANDED {a.id}: {len(changed)} file(s), checks {st['evidence']}")
+        print(f"LANDED {a.id}: {len(changed)} file(s). Checks {st['evidence']}")
         if before["ok"]:
             print("  WEAK EVIDENCE: the same checks passed without this change. Have the reviewer look here first")
         warn_drift(run)

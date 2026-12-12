@@ -181,7 +181,7 @@ class Lifecycle(Repo):
         self.assertIn("waits for: a, b", self.mega("spawn", "c", code=2))
         self.mega("spawn", "a"), self.mega("spawn", "b")
         self.good("a"), self.good("b")
-        self.assertIn("checks fail to pass", self.mega("land", "a"))
+        self.assertIn("Checks failed before, pass now", self.mega("land", "a"))
         self.assertIn("ready now: c", self.mega("land", "b"))
         self.mega("spawn", "c")
         self.assertTrue((self.wt("c") / "src/a.py").exists(), "dependent starts from landed work")

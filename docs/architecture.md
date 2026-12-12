@@ -33,7 +33,7 @@ Task states: `pending` to `running` (spawn), `running` to `landed` (land accepts
 4. Merges the change there and runs the checks again. Files ignored by git are not part of the merge, so leftovers cannot help.
 5. Accepts and moves the branch forward, or resets to the last accepted commit and puts the failure output in the next contract.
 
-Step 3 gives each task an evidence label. `fail to pass` means the checks noticed the change. `passed before too` is weak, and the reviewer is told to start there.
+Step 3 gives each task an evidence label. `failed before, pass now` means the checks noticed the change. `passed before too` is weak, and the reviewer is told to start there.
 
 ## Choices
 
