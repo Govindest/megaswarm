@@ -9,7 +9,7 @@ SQLite file. Safe for several processes using the same file at once.
 - `claim(now, lease=60) -> dict | None` takes the due job with the smallest `(run_at, id)`, marks it running until `now + lease`, and adds one to `attempts`. Two processes never hold the same job. A running job whose lease has ended (`lease end <= now`) can be claimed again, in the same order as due jobs. If it has no attempts left it becomes `dead` with error `"lease expired"` instead.
 - `finish(job_id, token, now) -> bool` and `fail(job_id, token, error, now) -> bool`. `token` is the value claim returned; every claim gives a new one. Return False and change nothing if the job is not running under that token. `fail` queues the job again at `now + 2 ** attempts * 10`, or marks it `dead` when attempts have reached `max_attempts`.
 - `get(job_id) -> dict | None`. Jobs are dicts with `id, kind, payload, state, attempts, max_attempts, run_at, error, key`, plus `token` from `claim`. States are `queued, running, done, dead`.
-- `retry(job_id, now) -> bool` moves a dead job to queued with attempts 0 and error None. False for any other state, or if another queued or running job has the same key.
+- `retry(job_id, now) -> bool` moves a dead job to queued with attempts 0, error None and `run_at` set to `now`. False for any other state, or if another queued or running job has the same key.
 - `stats() -> dict` counts for all four states, zeros included.
 
 ## jobq/worker.py

@@ -2,7 +2,7 @@
 
 <p align="center"><b>Generational prompting infrastructure.</b><br>Parallel coding agents, and a gate that does not believe them.</p>
 
-xQc yelled "swarm it" at a room full of agents and it became a meme. This is the version with engineering in it: eight skills for Claude Code and Codex, from a quick fix to a full swarm.
+xQc's "swarm it" streams turned parallel agents into a [meme](docs/research.md#which-words-are-his). This is the version with engineering in it: eight skills for Claude Code and Codex, from a quick fix to a full swarm.
 
 The main one, `/megaswarm`, splits a build into a task graph and gives every agent its own copy of the repo. When an agent says "done", nobody listens. A script diffs its files, merges them and runs the tests. Only then does the work count.
 
@@ -29,7 +29,7 @@ npx skills add Govindest/megaswarm -a claude-code
 
 Use `-a codex` for Codex, where you type `$megaswarm`. Add `-g` to install for every project.
 
-Needs git and Python 3.9 or newer, on macOS, Linux or WSL. No other dependencies, no account, no telemetry. (The skills CLI is a separate tool with its own telemetry. `DISABLE_TELEMETRY=1` turns that off.)
+Needs git and Python 3.9 or newer, on macOS or Linux. WSL should work but has not been tried. No other dependencies, no account, no telemetry. (The skills CLI is a separate tool with its own telemetry. `DISABLE_TELEMETRY=1` turns that off.)
 
 ## First run
 
@@ -39,7 +39,9 @@ In a git repository with at least one commit:
 /megaswarm Add CSV import, a pricing engine and an admin API to this app. Specs are in docs/.
 ```
 
-You see the task graph, then agents working side by side, then each piece landing or bouncing. The result arrives in your checkout uncommitted, so you read the diff and decide. It never commits, pushes or opens a pull request unless you ask.
+You see the task graph, then agents working side by side, then each piece landing or bouncing. The result arrives in your checkout uncommitted, so you read the diff and decide. The skill tells the agent not to commit, push or open a pull request unless you ask.
+
+A swarm costs several times what one agent does, so try it on something that deserves it.
 
 ## Pick one
 
@@ -60,14 +62,14 @@ Only `swarm` and `megaswarm` can start without a slash command, and only when yo
 
 Usually not. We measured this, and a swarm lost on jobs one agent can finish alone:
 
-| Same task, same model | Hidden tests | Time | New tokens |
+| Job | Passed hidden tests | Time | New tokens |
 |---|---|---|---|
 | Plain prompt, five-module library, Sonnet 5.5 | 12/12 | 1m 53s | 82k |
 | `/megaswarm`, same job | 12/12 | 7m 31s | 514k |
 | Plain prompt, job queue, Haiku 5.5 | 11/11 | 1m 15s | 56k |
 | `/megaswarm`, same job | 10/11 | 7m 16s | 414k |
 
-One run each, so read the direction and not the decimals. `/megaswarm` now sizes the job first and builds small ones without a swarm. We have **not** shown that it beats a plain prompt on big jobs. What the gate gives you is narrower and [tested](SECURITY.md): work that is empty, out of scope, or failing its checks does not land.
+Hidden tests are ones the agents never saw. One run each, so read the direction and not the decimals. The one miss is on a point the spec had left unclear. `/megaswarm` now sizes the job first and builds small ones without a swarm. We have **not** shown that it beats a plain prompt on big jobs. What the gate gives you is narrower and [tested](SECURITY.md): work that is empty, out of scope, or failing its checks does not land.
 
 [All runs, losses included](bench/README.md)
 
@@ -76,13 +78,13 @@ One run each, so read the direction and not the decimals. `/megaswarm` now sizes
 ```mermaid
 flowchart LR
   goal[Your goal] --> plan[Task graph] --> a[Agent A] & b[Agent B] & c[Agent C]
-  a & b & c --> gate{Gate: diff, merge, test}
-  gate -- rejected, with evidence --> plan
+  a & b & c --> gate{"Gate: diff, merge, test"}
+  gate -- "rejected, with evidence" --> plan
   gate -- landed --> attack[Fresh agent tries to break it] --> final[Full suite, clean checkout] --> you[Your checkout, uncommitted]
 ```
 
-- **Checked before any agent starts:** cycles, missing dependencies, two agents on the same file, checks that prove nothing, limits that are too high.
-- **Checked when work lands:** files outside the contract, edited tests, symlinks out of the repo, failing checks, checks that already passed before the change.
+- **Checked before any agent starts:** cycles, missing dependencies, two agents on the same file, checks that do nothing (`true`, `echo`), limits that are too high.
+- **Checked when work lands:** files outside the contract, edited tests, symlinks out of the repo, failing checks. Checks that already passed before the change are flagged as weak evidence.
 - **Bounded:** three agents at once and ten in total by default. Every command the gate will run is listed up front.
 - **Yours:** all scratch work sits in `.megaswarm/` inside your project. Your `.git` is only read.
 
@@ -100,13 +102,14 @@ The gate is [one Python file](skills/megaswarm/scripts/mega.py) with no dependen
 
 ```text
 /plugin uninstall megaswarm@megaswarm
+/plugin marketplace remove megaswarm
 ```
 
 ```bash
 npx skills remove cook megacook swarm megaswarm gigacook overcooked make-no-mistakes hivemind
 ```
 
-Delete `.megaswarm/` in your projects if you no longer want the run history and notes.
+The skills CLI leaves a `skills-lock.json` behind. Delete `.megaswarm/` in your projects if you no longer want the run history and notes.
 
 ## Contributing
 

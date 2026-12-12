@@ -68,11 +68,15 @@ def score(task, done):
 
 
 def live(a):
-    """Each run starts clean: no user settings, no MCP servers, same model, tools and budget cap."""
+    """Same model, tools and spending cap for every arm. User settings and MCP servers are off."""
     jobs = [(t, arm, i) for t in a.task for arm in a.arm for i in range(a.reps)]
     random.Random(a.seed).shuffle(jobs)
     out = HERE / "runs" / time.strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True)
+    # The skill arm gets the plugin alone. The repository also holds the hidden tests.
+    plugin = Path(tempfile.mkdtemp(prefix="bench-plugin-"))
+    for part in ("skills", "agents", "hooks", ".claude-plugin"):
+        shutil.copytree(HERE.parent / part, plugin / part)
     for task, arm, i in jobs:
         d = Path(tempfile.mkdtemp(prefix="bench-")) / "repo"
         prompt = prepare(task, arm, d)
@@ -80,7 +84,7 @@ def live(a):
                "--setting-sources", "project", "--permission-mode", "acceptEdits", "--allowedTools", "Bash",
                "--max-budget-usd", str(a.max_usd), "--no-session-persistence"]
         if arm == "skill":
-            cmd += ["--plugin-dir", str(HERE.parent)]
+            cmd += ["--plugin-dir", str(plugin)]
         t0 = time.time()
         r = subprocess.run(cmd, cwd=d, capture_output=True, text=True)
         row = {"arm": arm, "rep": i, "model": a.model, "seconds": round(time.time() - t0), **score(task, d)}

@@ -53,7 +53,7 @@ Attach a screen recording of `sh demo/gate.sh`, or `assets/social.png`.
 
 > 1/ Most swarm prompts trust the agent's last message. "All tests pass" is text. MEGASWARM's gate never reads it.
 >
-> 2/ Each worker gets a contract: the files it may write, what must be true, and the commands that prove it. The plan is refused if two parallel workers share a file or a check proves nothing.
+> 2/ Each worker gets a contract: the files it may write, what must be true, and the commands that prove it. The plan is refused if two parallel workers share a file, or if a check is just `true`.
 >
 > 3/ Checks run before and after the merge. If they already passed before, the result is marked as weak evidence. A test that cannot fail proves nothing.
 >
@@ -113,7 +113,7 @@ There is no form. A listing appears after people install with the skills CLI, an
 > - Project notes that go stale when their files change
 > - A benchmark with hidden tests, including the runs we lost
 >
-> Needs git and Python 3.9 or newer. macOS, Linux or WSL. Read the limits in the README before a large run.
+> Needs git and Python 3.9 or newer. macOS or Linux. WSL is untested. Read the limits in the README before a large run.
 
 ## Demo, 15 to 30 seconds
 

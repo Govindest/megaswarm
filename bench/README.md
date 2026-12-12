@@ -22,17 +22,21 @@ One run per cell. Each row is a real agent on a clean copy of the fixture, score
 | invoice-bug | cook | Haiku 5.5 | 5/6 | 0m 27s | 0 | 43k |
 | safe-unpack | plain | Haiku 5.5 | 10/10 | 2m 06s | 0 | 67k |
 | safe-unpack | subagents | Haiku 5.5 | 10/10 | 2m 05s | 0 | 68k |
+| safe-unpack | megacook | Haiku 5.5 | 10/10 | 13m 18s | 2 | 304k |
 
 "New tokens" is uncached input plus cache writes, added up over the orchestrator and every agent it started. Cached reads and output tokens are in [results](results/).
 
 ### What it says
 
+Scores, times and tokens come from the result files. Remarks about what an agent did or found are our reading of its transcript, which we did not publish.
+
 - **The tasks were too easy to separate the arms on quality.** Plain prompting passed everything, on the small model too. This pilot cannot show a quality gain for anyone.
 - **The swarm was expensive.** It used about 6 to 7 times the new tokens of a plain prompt and took 2 to 6 times as long.
-- **Megaswarm missed one hidden test** that the other arms passed. A retried job kept its old due time. The spec implies the new time without stating it.
+- **Megaswarm missed one hidden test** that the other arms passed. A retried job kept its old due time. The spec did not say what the due time should be, so that test was unfair. We have since added it to the spec. The scores above are from before that.
 - **`/cook` missed one hidden test** that the other arms passed. It found the second bug, reported it, and left it alone because the skill said to avoid extra changes.
 - **"Use subagents" started none**, in any of its runs. That arm is therefore a second plain prompt here, not a test of unmanaged subagents.
-- **The review step found real defects** the hidden tests do not cover, such as a crash for dates near the year 9999. We did not review the other arms' code the same way, so this is not a comparison.
+- **`/megacook` tied too,** at about 4.5 times the tokens and 6 times the time of a plain prompt.
+- **Review rounds found defects the hidden tests do not cover.** In the megaswarm runs, one was a crash for dates near the year 9999. In the megacook run they were raw `OSError`s from corrupt, overlong and badly encoded names. We then ran megacook's own 29 tests on the other two `safe-unpack` results. The "subagents" one had three of those raw errors, the plain one had none, and both differed on points where the spec leaves room. Tests written by one arm favour that arm, so this is a lead to follow and not a result.
 
 ### What we changed because of it
 
@@ -51,7 +55,9 @@ Then we ran the changed skills once each:
 
 ## Limits of this pilot
 
-- One run per cell. No claim of statistical significance.
+- One run per cell, and only one task on the larger model. No claim of statistical significance.
+- "New tokens" leaves out cached reads, where the swarm was also far ahead: 5.0M against 0.2M on `wide-toolkit` with Sonnet.
+- Agents could have read the hidden tests on the same disk. They were not told about them, and a search of every tool call found no attempt.
 - Runs used subagents inside one Claude Code desktop session, because the standalone CLI was logged out. The skill was given as a file to follow, not typed as a slash command. `run.py live` does it properly and has not been run.
 - The author's global settings and hooks were active in every arm, including one that pushes for minimal code.
 - Three to eight runs shared the machine at a time, which adds noise to the times.
@@ -66,6 +72,6 @@ python3 bench/run.py selftest                     # free: hidden tests pass on t
 python3 bench/run.py live --model haiku --reps 3  # uses your plan or credits
 ```
 
-`live` runs every task in three arms, in random order, through `claude -p`: the plain prompt, the prompt plus "use subagents", and the matching skill. User settings and MCP servers are off, and each run has a spending cap (`--max-usd`, default 5).
+`live` runs every task in three arms, in random order, through `claude -p`: the plain prompt, the prompt plus "use subagents", and the matching skill. User settings and MCP servers are off (your global `CLAUDE.md` may still load, check before you trust a run), and each run has a spending cap (`--max-usd`, default 5).
 
 Each task in `tasks/` has `prompt.md`, the starting `repo/`, the `hidden/` tests and a `reference/` solution. Hidden tests run on a copy after the agent has finished. Tasks and scoring were committed before the first run. `late-sales` was added later and committed before its own first run.
