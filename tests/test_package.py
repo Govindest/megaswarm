@@ -1,13 +1,16 @@
 """Static checks on what gets shipped."""
 import json
+import os
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = sorted((ROOT / "skills").iterdir())
 EXPECTED = {"cook", "megacook", "swarm", "megaswarm", "gigacook", "overcooked", "make-no-mistakes", "hivemind"}
-KEYS = {"name", "description", "license", "compatibility", "argument-hint", "disable-model-invocation", "hooks"}
+KEYS = {"name", "description", "license", "compatibility", "argument-hint", "disable-model-invocation"}
 
 
 def front(text):
@@ -28,7 +31,7 @@ class Package(unittest.TestCase):
                 self.assertLessEqual(set(meta), KEYS)
                 self.assertIn("$ARGUMENTS", body)
                 self.assertLess(len(body.split()), 1000, "keep skills short")
-                for script in re.findall(r"scripts/[\w.]+", body + meta.get("hooks", "")):
+                for script in re.findall(r"scripts/[\w.]+", body):
                     self.assertTrue((s / script).is_file(), script)
 
     def test_only_swarms_can_trigger_themselves(self):
@@ -49,6 +52,21 @@ class Package(unittest.TestCase):
         self.assertEqual("megaswarm", p["name"])
         self.assertEqual(["megaswarm"], [x["name"] for x in m["plugins"]])
         self.assertIn(f"## {p['version']}", (ROOT / "CHANGELOG.md").read_text())
+
+    def test_hook_is_idle_without_a_run_and_fails_open(self):
+        h = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        def run(project, plugin, event):
+            return subprocess.run(["sh", "-c", h], input=event, capture_output=True, text=True,
+                                  env={**os.environ, "CLAUDE_PROJECT_DIR": str(project), "CLAUDE_PLUGIN_ROOT": str(plugin)})
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d).resolve() / "a b"
+            (d / ".megaswarm").mkdir(parents=True)
+            ev = json.dumps({"agent_id": "x", "cwd": str(d), "tool_input": {"file_path": str(d / "f")}})
+            r = run(d, "/nonexistent", ev)
+            self.assertEqual((0, "", ""), (r.returncode, r.stdout, r.stderr))
+            (d / ".megaswarm/state.json").write_text('{"plan": {"tasks": []}, "tasks": {}, "head": "x"}')
+            self.assertIn('"deny"', run(d, ROOT, ev).stdout)
+            self.assertEqual(0, run(d, "/nonexistent", ev).returncode, "exit 2 would block every edit")
 
     def test_agents_cannot_spawn_agents(self):
         for f in (ROOT / "agents").glob("*.md"):

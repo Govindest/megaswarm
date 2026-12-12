@@ -4,12 +4,6 @@ description: Build something big with parallel agents behind a gate that checks 
 argument-hint: <what to build>
 license: MIT
 compatibility: Needs git and Python 3.9+ on macOS, Linux or WSL. Parallel agents need a host that supports them.
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit"
-      hooks:
-        - type: command
-          command: python3 "${CLAUDE_SKILL_DIR}/scripts/mega.py" hook || true
 ---
 
 # megaswarm

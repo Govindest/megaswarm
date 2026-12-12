@@ -1,0 +1,16 @@
+{
+  "description": "During a megaswarm run, stops a worker's edit early when it is outside its contract. Does nothing otherwise.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f \"${CLAUDE_PROJECT_DIR}/.megaswarm/state.json\" ]; then python3 \"${CLAUDE_PLUGIN_ROOT}/skills/megaswarm/scripts/mega.py\" hook || true; fi"
+          }
+        ]
+      }
+    ]
+  }
+}

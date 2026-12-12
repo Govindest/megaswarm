@@ -63,7 +63,7 @@ Limits apply when a task is spawned. An agent that is already running is not int
 | Worktree per task | `mega.py` | same | same |
 | Parallel workers | Agent tool | same | Codex subagents, if enabled |
 | Workers cannot start agents | enforced by agent definition | asked in the contract | asked in the contract |
-| Early stop on an out-of-scope edit | skill hook | skill hook | no, `land` catches it |
+| Early stop on an out-of-scope edit | plugin hook | no, `land` catches it | no, `land` catches it |
 | Idle context cost | two descriptions | two descriptions | two descriptions |
 
 What has been run on each, and what has not, is in the [release report](release-report.md).

@@ -32,7 +32,7 @@ Two Python files with no dependencies: `skills/megaswarm/scripts/mega.py` and `s
 - **There is no sandbox.** Workers have the same permissions as your agent session. One with shell access can write outside its worktree or tamper with `.megaswarm/state.json`. The gate warns when your main checkout changes during a run, but cannot tell your edits from a worker's. Use your host's sandbox for code you do not trust.
 - **Checks execute repository code**, including code an agent just wrote.
 - Once a plan is approved, `land` and `finish` run its commands without asking again. Do not add a blanket allow rule for `mega.py start` or `mega.py amend`.
-- The edit hook covers the Edit and Write tools only. Landing catches the rest.
+- The early-warning edit hook ships with the Claude Code plugin only and covers the edit tools, not the shell. Landing catches the rest.
 - `hive.py` refuses common credential formats. It is not a secret scanner.
 - A worker that writes its own tests can write weak ones. The report marks checks that passed before the change too, which catches the empty ones only.
 - `link` shares a real folder such as `node_modules` with every worker, so one can damage it for all.

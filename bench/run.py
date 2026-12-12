@@ -38,7 +38,7 @@ def prepare(task, arm, dest):
 
 def run_tests(cwd, *args):
     try:
-        r = subprocess.run([sys.executable, "-m", "unittest", "-v", *args], cwd=cwd, capture_output=True, text=True, timeout=300)
+        r = subprocess.run([sys.executable, "-m", "unittest", *args], cwd=cwd, capture_output=True, text=True, timeout=300)
         text = r.stderr
     except subprocess.TimeoutExpired as e:
         text = (e.stderr or b"").decode() if isinstance(e.stderr, bytes) else e.stderr or ""
