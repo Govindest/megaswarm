@@ -1,0 +1,4 @@
+__pycache__/
+.megaswarm/
+.DS_Store
+bench/runs/

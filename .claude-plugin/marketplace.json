@@ -1,0 +1,8 @@
+{
+  "name": "megaswarm",
+  "description": "MEGASWARM skills for Claude Code",
+  "owner": { "name": "MEGASWARM contributors" },
+  "plugins": [
+    { "name": "megaswarm", "source": "./", "description": "Parallel coding agents behind a gate that checks their work." }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "megaswarm",
+  "version": "0.1.0",
+  "description": "Parallel coding agents behind a gate that checks their work. Eight skills, from a quick fix to a full swarm.",
+  "author": { "name": "MEGASWARM contributors" },
+  "license": "MIT",
+  "keywords": ["swarm", "subagents", "orchestration", "worktrees", "verification"]
+}
