@@ -1,0 +1,1 @@
+Customers report that split invoices are sometimes off by a cent, and refunds are worse. Fix it. `billing/split.py` is where shares are computed; its docstring is the contract. The tests pass today, so they are missing the problem.
