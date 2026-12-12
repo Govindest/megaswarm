@@ -4,7 +4,7 @@ Written 12 December 2026, before publication. Gates are marked PASS, FAIL or UNV
 
 ## Verdict
 
-**Ship as 0.1, with the limits below stated.** The gate does what the README says it does. There is no evidence that a swarm gives better results than one agent, and the README says that too. The largest hole is gate 4: nobody has typed the slash command in a fresh Claude Code session yet.
+**Ship as 0.1, with the limits below stated.** The gate does what the README says it does. There is no evidence that a swarm gives better results than one agent, and the README says that too. What is left open needs the repository to be public: installing from GitHub, and CI.
 
 ## Release gates
 
@@ -13,10 +13,10 @@ Written 12 December 2026, before publication. Gates are marked PASS, FAIL or UNV
 | 1 | Deterministic tests pass | PASS | 78 of 78 on Python 3.14 and on 3.9, macOS |
 | 2 | Every skill is structurally valid | PASS | `tests/test_package.py`, `claude plugin validate .`, and all eight found by the skills CLI |
 | 3 | Claude Code install works in a clean environment | PASS, from a local folder | Plugin added, installed, listed and removed with an empty `CLAUDE_CONFIG_DIR`. Skills CLI in an empty repository. Installing from GitHub cannot be tested before publication |
-| 4 | Skill invocation and delegation work in Claude Code | **UNVERIFIED in part** | Real parallel agents followed the skill text through the gate in four benchmark runs. Typing `/megaswarm`, the plugin's own agents and the plugin's hook in a live session were not tested, because the CLI on the build machine was logged out. The hook command itself is tested with the documented input |
+| 4 | Skill invocation and delegation work in Claude Code | PASS | Fresh headless sessions ran `/megaswarm:megaswarm` from the plugin and `/megaswarm` from the skills CLI. Workers ran in parallel, work landed and was applied. The plugin's worker and reviewer started, and its hook refused two bad edits and allowed a good one. Not typed by hand in the interactive screen |
 | 5 | No open critical or high security finding | PASS | Independent review found none. Its six medium findings are fixed |
 | 6 | No unsupported claims | PASS | Independent claim check, 12 findings fixed |
-| 7 | Benchmark reproducible and accurately reported | PASS for scoring, **UNVERIFIED for `run.py live`** | Every published number was checked against the result files. The headless runner needs a logged-in CLI and has never run end to end |
+| 7 | Benchmark reproducible and accurately reported | PASS | Every published number was checked against the result files. `run.py live` completed six runs on two tasks. It has not been run on the other three |
 | 8 | Platform limits documented | PASS | [Platform table](architecture.md#platforms) |
 | 9 | Install and uninstall instructions work | PASS, from a local folder | As gate 3, for `claude-code` and `codex` |
 | 10 | A new developer can understand it | PASS, weakly | One fresh agent used only the README to install, run the demo and uninstall. No human has tried |
@@ -27,11 +27,11 @@ Written 12 December 2026, before publication. Gates are marked PASS, FAIL or UNV
 |---|---|---|
 | Install and remove | plugin and skills CLI, clean environment | skills CLI, clean environment |
 | Skills discovered | yes | yes, only `swarm` and `megaswarm` offered without being typed, as intended |
-| Full swarm with real agents | four runs, with the skill given as a file | one run, `$megaswarm` typed, three parallel workers and a reviewer |
+| Full swarm with real agents | six runs: two through the slash command, four with the skill given as a file | one run, `$megaswarm` typed, three parallel workers and a reviewer |
 | Gate inside the host's sandbox | not tested | full cycle with `.git` read-only |
-| Plugin worker, reviewer and hook, live | **not tested** | not applicable |
+| Plugin worker, reviewer and hook, live | yes, with Haiku 5.5 | not applicable |
 
-The Codex run and the first three swarm runs used an earlier gate that kept its worktrees in the user's repository. The fourth used the current design, after the review fixes: six tasks landed, a reviewer agent found three defects, and two fix tasks repaired them. The way the worker's own tests are judged changed after that run, because of what it showed. That last change has been tested without a model only. Windows is not supported. WSL was not tried. CI is configured for Ubuntu and macOS and has not run.
+The Codex run and the first three swarm runs used an earlier gate that kept its worktrees in the user's repository. The fourth used the current design, after the review fixes: six tasks landed, a reviewer agent found three defects, and two fix tasks repaired them. The way the worker's own tests are judged changed after that run, because of what it showed. The two slash-command runs used the final gate. Windows is not supported. WSL was not tried. CI is configured for Ubuntu and macOS and has not run.
 
 ## Tests
 
@@ -42,7 +42,7 @@ The Codex run and the first three swarm runs used an earlier gate that kept its 
 
 ## Benchmark
 
-Nineteen runs in total, one per cell. A swarm cost 6 to 8 times the new tokens of a plain prompt on jobs one agent could finish, took 2 to 6 times as long and did not score higher. The skill was changed to decline such jobs. Whether a swarm helps on larger work is unknown. [Full results](../bench/README.md).
+Nineteen pilot runs, one per cell, and six runs of the headless runner. A swarm cost 6 to 8 times the new tokens of a plain prompt on jobs one agent could finish, took 2 to 6 times as long and did not score higher. The skill was changed to decline such jobs. Whether a swarm helps on larger work is unknown. [Full results](../bench/README.md).
 
 ## Findings register
 
@@ -69,6 +69,7 @@ Three reviewers started with no knowledge of the project. Each worked in its own
 | C4 | Low | A task could be added that depends on a dropped one, and would wait forever | Refused now, tested |
 | C6 | Low | A repository without commits was left with an empty `.megaswarm/` | Fixed, tested |
 | C7 | Low | Submodules are empty in worktrees | Documented |
+| L1 | Medium | The live test showed `/megaswarm` turning down a small job although the user had clearly asked for a swarm | Skill reworded: the user decides. Checked live both ways |
 | D6 to D12 | Low | Wording, missing limits, uninstall steps | Fixed |
 
 C3 was this report, which did not exist yet. Found earlier, while building: Codex's sandbox blocked worktrees in `.git`, so the gate moved to a private clone. `/cook` ignored a second cause of the same complaint, so its text changed.
@@ -95,7 +96,7 @@ One Claude Code session and 60 subagents on 12 December 2026: at least 4.7 milli
 ## Before and after publishing
 
 1. Confirm the owner and name. The files say `Govindest/megaswarm`.
-2. Log in with `claude auth login`. Then, in a scratch repository, run `claude --plugin-dir PATH`, type `/megaswarm:megaswarm` with a job of three or more parts, and check that the worker agents start and the result lands. This closes gate 4.
+2. Optional: try `/megaswarm:megaswarm` by hand in the interactive screen, with a larger model. The live checks used Haiku 5.5.
 3. Delete the "Not published yet" note from the README. Push, wait for CI, and turn on private vulnerability reporting, which SECURITY.md relies on.
 4. Run both install commands from GitHub on a machine that has never seen the project.
 5. Tag `v0.1.0`, set the description, topics and social image, and use the [launch kit](launch.md).

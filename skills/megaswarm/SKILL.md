@@ -16,10 +16,12 @@ You are the orchestrator. You plan, launch, land and report. Workers write the c
 
 ## 1. Decide if this deserves a swarm
 
-Read enough code to name the pieces. A swarm costs six to eight times the tokens of one agent, so it has to buy something:
+**The user decides.** If they said they want a swarm, the gate, or that they know the cost, go to step 2 whatever the size. Typing `/megaswarm` alone does not say that.
 
-- **Build it yourself, no swarm,** when one agent could write the whole thing in one go (up to roughly a thousand lines), when it is one piece, or when each step needs the last. Say so in one line, then do it with tests. In our benchmark a single agent did jobs this size as well, and several times faster.
-- **Swarm** when three or more pieces can be built at the same time in different files and the whole is too big for that. Also when the user wants the gate, or still wants a swarm after hearing the cost.
+Otherwise read enough code to name the pieces. A swarm costs six to eight times the tokens of one agent, so it has to buy something:
+
+- **Swarm** when three or more pieces can be built at the same time in different files and the whole is too big for one agent.
+- **Build it yourself, no swarm,** when one agent could write the whole thing in one go (up to roughly a thousand lines), when it is one piece, or when each step needs the last. Say so in one line and how to ask for the swarm anyway, then do it with tests. In our benchmark a single agent did jobs this size as well, and several times faster.
 
 Not a git repository, no commits, or no Python: say which, then split the work yourself without the gate and tell the user the checks were not mechanical.
 

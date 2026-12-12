@@ -61,12 +61,21 @@ After the review fixes we ran one more swarm on the near-final gate, and told th
 
 The plain prompt had scored 12/12 with 89k. So a swarm costs 6 to 8 times the new tokens on jobs like these.
 
+Last, `run.py live` on the two smallest tasks, Haiku 5.5, one run per cell, with the revised `/cook` typed as a slash command:
+
+| Task | Plain | Subagents | `/cook` |
+|---|---|---|---|
+| invoice-bug | 6/6, 35s, $0.010 | 6/6, 35s, $0.009 | 6/6, 32s, $0.010 |
+| late-sales | 4/4, 24s, $0.008 | 4/4, 25s, $0.008 | 4/4, 31s, $0.010 |
+
+Three ties again. `/cook` no longer misses the second bug in `invoice-bug`, but its text was changed because of that very task, so this is a regression check and not evidence. Dollar figures are list-price estimates from the CLI.
+
 ## Limits of this pilot
 
 - One run per cell, and only one task on the larger model. No claim of statistical significance.
 - "New tokens" leaves out cached reads, where the swarm was also far ahead: 5.0M against 0.2M on `wide-toolkit` with Sonnet.
 - Agents could have read the hidden tests on the same disk. They were not told about them, and a search of every tool call found no attempt.
-- Runs used subagents inside one Claude Code desktop session, because the standalone CLI was logged out. The skill was given as a file to follow, not typed as a slash command. `run.py live` does it properly and has not been run.
+- Runs used subagents inside one Claude Code desktop session, because the standalone CLI was logged out. The skill was given as a file to follow, not typed as a slash command. The headless runs below do not have this problem.
 - The author's global settings and hooks were active in every arm, including one that pushes for minimal code.
 - Three to eight runs shared the machine at a time, which adds noise to the times.
 - The swarm runs in the pilot table used an earlier gate that kept worktrees in the repository itself. The checks were the same.
