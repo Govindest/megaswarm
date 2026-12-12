@@ -53,6 +53,14 @@ Then we ran the changed skills once each:
 
 `late-sales` was new and committed before its first run. Both arms solved it, so it shows no harm from the `cook` change and no advantage over a plain prompt either. `staged-queue` had already been seen, so that row only shows that the sizing rule works: the skill chose one agent, at about the cost of a plain prompt. It missed the same hidden test as the swarm did, so the swarm is probably not to blame for that miss.
 
+After the review fixes we ran one more swarm on the near-final gate, and told the skill that we wanted a swarm whatever the cost:
+
+| Task | Arm | Model | Hidden tests | Time | Extra agents | New tokens |
+|---|---|---|---|---|---|---|
+| wide-toolkit | megaswarm (revised, swarm requested) | Haiku 5.5 | 12/12 | 8m 22s | 9 | 691k |
+
+The plain prompt had scored 12/12 with 89k. So a swarm costs 6 to 8 times the new tokens on jobs like these.
+
 ## Limits of this pilot
 
 - One run per cell, and only one task on the larger model. No claim of statistical significance.
@@ -61,7 +69,7 @@ Then we ran the changed skills once each:
 - Runs used subagents inside one Claude Code desktop session, because the standalone CLI was logged out. The skill was given as a file to follow, not typed as a slash command. `run.py live` does it properly and has not been run.
 - The author's global settings and hooks were active in every arm, including one that pushes for minimal code.
 - Three to eight runs shared the machine at a time, which adds noise to the times.
-- The swarm runs used an earlier gate that kept worktrees in the repository itself. The checks were the same.
+- The swarm runs in the pilot table used an earlier gate that kept worktrees in the repository itself. The checks were the same.
 - The same people wrote the skills and the tasks.
 - No run was dropped or repeated.
 

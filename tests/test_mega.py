@@ -183,7 +183,7 @@ class Lifecycle(Repo):
         self.assertIn("waits for: a, b", self.mega("spawn", "c", code=2))
         self.mega("spawn", "a"), self.mega("spawn", "b")
         self.good("a"), self.good("b")
-        self.assertIn("Checks failed before, pass now", self.mega("land", "a"))
+        self.assertIn("Checks: failed before, pass now", self.mega("land", "a"))
         self.assertIn("ready now: c", self.mega("land", "b"))
         self.mega("spawn", "c")
         self.assertTrue((self.wt("c") / "src/a.py").exists(), "dependent starts from landed work")
@@ -222,6 +222,7 @@ class Lifecycle(Repo):
             sh("git", "init", "-q", cwd=d)
             p = plan(task("a"))
             self.assertIn("no commits yet", self.mega("start", "-", code=2, cwd=d, data=json.dumps(p)))
+            self.assertFalse((Path(d) / ".megaswarm").exists())
 
     def test_budgets(self):
         self.start(plan(task("a"), task("b"), task("c"), budget={"max_parallel": 1, "max_agents": 3}))
@@ -293,6 +294,21 @@ class Lifecycle(Repo):
     def test_dirty_file_in_a_new_folder_and_other_case_blocks_start(self):
         self.write("src/new/x.py", "mine")
         self.assertIn("src/new/x.py", self.start(plan(task("a", ["SRC/new/*"])), code=2))
+
+    def test_link_ignored_without_a_slash(self):
+        """A pattern without a slash also covers the symlink, a pattern with one does not."""
+        self.write(".gitignore", "node_modules\n__pycache__\n")
+        self.commit()
+        self.write("node_modules/dep/x.js", "1")
+        self.start(plan(task("a"), link=["node_modules"]))
+        self.assertIn("LANDED a: 1 file(s)", self.do("a"))
+
+    def test_amend_cannot_depend_on_a_dropped_task(self):
+        self.start(plan(task("a"), task("b")))
+        self.mega("drop", "b", "--why", "no")
+        q = plan(task("a"), task("b"), task("c", deps=["b"]))
+        runs = [x for c in mega.plan_commands(q) for x in ("--run", c)]
+        self.assertIn("depends on a dropped task: b", self.mega("amend", "-", "--why", "x", *runs, data=json.dumps(q), code=2))
 
     def test_link_and_setup(self):
         self.write("node_modules/dep/x.js", "1")
@@ -501,6 +517,32 @@ class Adversarial(Repo):
             sh("git", *c, cwd=self.wt("a") / "src/n")
         self.assertIn("nested git repository", self.mega("land", "a", code=1))
 
+    def test_workers_own_tests_are_tried_on_the_old_code(self):
+        check = f"{PY} -m unittest discover -s tests -p test_a.py"
+        body = "import sys, unittest\nsys.path.insert(0, '.')\nclass T(unittest.TestCase):\n    def test(self):\n        "
+
+        def land(tid, code, test):
+            self.mega("spawn", tid)
+            self.write("src/a.py", code, self.wt(tid))
+            self.write("tests/test_a.py", body + test, self.wt(tid))
+            return self.mega("land", tid)
+        files = ["src/a.py", "tests/test_a.py"]
+        self.start(plan(task("empty", files, verify=[check]), task("real", files, deps=["empty"], verify=[check]),
+                        task("fix", files, deps=["real"], verify=[check]), protected=[], verify=[check]))
+        self.assertIn("WEAK EVIDENCE", land("empty", "def f(): return 'x'\n", "pass\n"), "a new test that tests nothing")
+        out = land("real", "def f(): return 'a'\n", "from src import a; self.assertEqual('a', a.f())\n")
+        self.assertIn("failed before, pass now (worker's own tests)", out)
+        self.assertIn("Have the reviewer read them: tests/test_a.py", out)
+        out = land("fix", "def f(): return 'b'\n", "from src import a; self.assertEqual('b', a.f())\n")
+        self.assertIn("failed before, pass now", out)  # a regression test added to a file that already existed
+
+    def test_which_files_count_as_the_workers_tests(self):
+        for word in ("./checks/test_a.py", "checks/test_a.py::T::test", "checks.test_a", "test_a.py", "test_*.py", "checks"):
+            self.assertEqual(["checks/test_a.py"], mega.own_tests([f"run {word}"], {"checks/test_a.py": "100644"}), word)
+        for word, p in (("src/a.py", "src/a.py"), ("src", "src/contest.py"), ("check", "checks/test_a.py"), ("python3", "test.py")):
+            self.assertEqual([], mega.own_tests([f"run {word}"], {p: "100644"}), word)
+        self.assertEqual([], mega.own_tests(["run tests"], {"tests/a.py": "000000"}), "deleted")
+
     def test_vacuous_check_is_flagged(self):
         self.write("tests/t_a.py", "pass\n")
         self.commit()
@@ -558,7 +600,7 @@ class Adversarial(Repo):
         self.assertEqual("running", self.state()["tasks"]["a"]["status"], "the land can simply be repeated")
 
     def test_interrupted_land_recovers(self):
-        self.write("tests/t_a.py", "import os; assert not os.path.exists('junk.txt') and open('src/a.py')\n")
+        self.write("tests/t_a.py", "import os; assert not os.path.exists('junk.txt')\n")
         self.commit()
         self.start(plan(task("a"), task("b")))
         self.mega("spawn", "a"), self.mega("spawn", "b")
@@ -566,7 +608,8 @@ class Adversarial(Repo):
         self.write("junk.txt", "half a merge", self.wt("_integration"))
         sh("git", "add", "junk.txt", cwd=self.wt("_integration"))
         sh("git", "-c", "user.name=x", "-c", "user.email=x", "commit", "-qm", "x", cwd=self.wt("_integration"))
-        self.mega("land", "a"), self.mega("land", "b")
+        self.assertIn("passed before too", self.mega("land", "a"), "both rounds of checks start clean")
+        self.mega("land", "b")
         self.mega("finish", "--apply")
         self.assertFalse((self.r / "junk.txt").exists())
 

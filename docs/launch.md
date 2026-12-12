@@ -20,7 +20,7 @@ Attach a screen recording of `sh demo/gate.sh`, or `assets/social.png`.
 
 > I built a swarm skill, then benchmarked it against just asking.
 >
-> Small jobs: the swarm used 6x the tokens and won nothing. So now it sizes the job first and talks you out of it.
+> Small jobs: the swarm used 6 to 8x the tokens and won nothing. So now it sizes the job first and talks you out of it.
 >
 > When a build really needs a swarm, nothing lands until a script has run the tests.
 >
@@ -55,9 +55,9 @@ Attach a screen recording of `sh demo/gate.sh`, or `assets/social.png`.
 >
 > 2/ Each worker gets a contract: the files it may write, what must be true, and the commands that prove it. The plan is refused if two parallel workers share a file, or if a check is just `true`.
 >
-> 3/ Checks run before and after the merge. If they already passed before, the result is marked as weak evidence. A test that cannot fail proves nothing.
+> 3/ Checks run with and without the agent's code. If its new test passes without its code, the result is marked as weak evidence. A test that cannot fail proves nothing.
 >
-> 4/ We measured it. On jobs one agent can finish, the swarm cost about 6x the new tokens and gained nothing. Those results are in the repo, and the skill now builds small jobs without a swarm.
+> 4/ We measured it. On jobs one agent can finish, the swarm cost 6 to 8x the new tokens and gained nothing. Those results are in the repo, and the skill now builds small jobs without a swarm.
 >
 > 5/ It is not a sandbox, and passing checks are only as good as the checks. What is enforced and what is only asked for is written down: LINK
 
@@ -69,7 +69,7 @@ Title: **I made a swarm skill for Claude Code where a script, not the agent, dec
 >
 > After the xQc swarm streams I wanted the fun version of parallel agents without the part where an agent says "done" and is wrong. MEGASWARM is eight skills. The main one splits a build into a task graph and gives each agent its own worktree. A Python script then diffs each result, refuses files outside its contract, merges and runs the checks.
 >
-> What I found when I tested it: on jobs a single agent can finish, the swarm used about six times the new tokens, took longer and was no better on hidden tests. It was one test worse in one run. That is one run per cell, so treat it as a pilot. The skill now declines to swarm small jobs. I have not shown that it wins on large ones.
+> What I found when I tested it: on jobs a single agent can finish, the swarm used six to eight times the new tokens, took longer and was no better on hidden tests. It was one test worse in one run. That is one run per cell, so treat it as a pilot. The skill now declines to swarm small jobs. I have not shown that it wins on large ones.
 >
 > You can watch the gate reject bad work without spending a token: `sh demo/gate.sh`.
 >
@@ -85,7 +85,7 @@ Title: **Show HN: MEGASWARM – a merge gate for parallel coding agents**
 >
 > The name comes from a streamer meme. The script does not.
 >
-> In a small pilot (one run per cell) it did not beat a plain prompt on tasks one agent can finish, and cost about six times the tokens. Those runs are in the repo. It is not a sandbox. The limits are in SECURITY.md.
+> In a small pilot (one run per cell) it did not beat a plain prompt on tasks one agent can finish, and cost six to eight times the tokens. Those runs are in the repo. It is not a sandbox. The limits are in SECURITY.md.
 
 Write your own first comment rather than pasting one. HN asks people not to post generated comments.
 

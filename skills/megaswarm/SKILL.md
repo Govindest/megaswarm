@@ -16,7 +16,7 @@ You are the orchestrator. You plan, launch, land and report. Workers write the c
 
 ## 1. Decide if this deserves a swarm
 
-Read enough code to name the pieces. A swarm costs about six times the tokens of one agent, so it has to buy something:
+Read enough code to name the pieces. A swarm costs six to eight times the tokens of one agent, so it has to buy something:
 
 - **Build it yourself, no swarm,** when one agent could write the whole thing in one go (up to roughly a thousand lines), when it is one piece, or when each step needs the last. Say so in one line, then do it with tests. In our benchmark a single agent did jobs this size as well, and several times faster.
 - **Swarm** when three or more pieces can be built at the same time in different files and the whole is too big for that. Also when the user wants the gate, or still wants a swarm after hearing the cost.
@@ -49,7 +49,7 @@ Save JSON to `.megaswarm/plan.json`:
 
 - `writes`: tasks that can run together must not share files. Give shared files such as a route table to one later task.
 - `protected`: existing tests and anything else no worker may touch. A plain folder name covers everything in it.
-- `verify`: plain commands, no pipes or `&&`. Each should fail now and pass once the task is done. Top-level `verify` is the whole suite.
+- `verify`: plain commands, no pipes or `&&`. Each should fail now and pass once the task is done. A check that already exists is better evidence than one the worker writes. Top-level `verify` is the whole suite.
 - `link`: ignored dependency folders to share with worktrees. `setup`: commands to run in each new worktree and before each round of checks, so prefer `link` for slow installs.
 - Profiles: `light` 2 at once and 4 agents in total, `standard` 3 and 10, `intense` 8 and 24. Use `intense` only if the user asked to go big. `budget` can lower any limit. Raising one mid-run takes `amend --raise-limits`, and only if the user agreed.
 

@@ -12,6 +12,8 @@ That is a recording of the real gate. The misbehaving workers are scripted, so y
 
 ## Install
 
+> **Not published yet.** Until this note is gone, use the path of your local copy instead of `Govindest/megaswarm`.
+
 **Claude Code plugin**
 
 ```text
@@ -53,7 +55,7 @@ A swarm costs several times what one agent does, so try it on something that des
 | **`/megaswarm`** | A build too big for one agent | Task graph, isolation, gate, review, final test of the whole |
 | `/gigacook` | Choosing between designs | Sets criteria first, prototypes only what decides it |
 | `/overcooked` | Too much code | Removes complexity, with tests before and after |
-| `/make-no-mistakes` | Distrust | Tries to break a change and shows the command that does it |
+| `/make-no-mistakes` | A change you do not trust yet | Tries to break a change and shows the command that does it |
 | `/hivemind` | Work over many sessions | Project notes that go stale when their files change |
 
 Only `swarm` and `megaswarm` can start without a slash command, and only when you say the word. The other six use no context until you type them.
@@ -84,7 +86,7 @@ flowchart LR
 ```
 
 - **Checked before any agent starts:** cycles, missing dependencies, two agents on the same file, checks that do nothing (`true`, `echo`), limits that are too high.
-- **Checked when work lands:** files outside the contract, edited tests, symlinks out of the repo, failing checks. Checks that already passed before the change are flagged as weak evidence.
+- **Checked when work lands:** files outside the contract, edited tests, symlinks out of the repo, failing checks. Checks that pass without the change are flagged, and so are tests the worker wrote itself.
 - **Bounded:** three agents at once and ten in total by default. Every command the gate will run is listed up front.
 - **Yours:** all scratch work sits in `.megaswarm/` inside your project. Your `.git` is only read.
 
@@ -95,7 +97,7 @@ The gate is [one Python file](skills/megaswarm/scripts/mega.py) with no dependen
 - **It is not a sandbox.** Agents keep the permissions you gave them. [SECURITY.md](SECURITY.md) lists what is enforced and what is only asked for.
 - Passing the gate means the checks passed. Weak tests let weak work through.
 - Token use is not capped, because a script cannot see it. Agents, attempts and minutes are.
-- One run at a time per checkout. No native Windows.
+- One run at a time per checkout. No native Windows. Git submodules are empty in the workers' copies.
 - Version 0.1. The [release report](docs/release-report.md) says what has been tested and what has not.
 
 ## Uninstall

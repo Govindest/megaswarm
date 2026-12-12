@@ -10,6 +10,7 @@ Works in a private clone under .megaswarm/. Never writes to your .git, never pus
 """
 import argparse
 import contextlib
+import fnmatch
 import hashlib
 import json
 import os
@@ -516,12 +517,12 @@ def valid_plan(path, root, allowed, intense):
 
 def cmd_start(a):
     root = repo_root()
+    if git("rev-parse", "-q", "--verify", "HEAD", cwd=root, check=False).returncode:
+        raise Stop("the repository has no commits yet; worktrees need one")
     with locked(root):
         run = Run(root)
         if run.path.exists():
             raise Stop("a run is already active. See mega.py status, or end it with mega.py clean")
-        if git("rev-parse", "-q", "--verify", "HEAD", cwd=root, check=False).returncode:
-            raise Stop("the repository has no commits yet; worktrees need one")
         plan, notes, waves = valid_plan(a.plan, root, a.run, a.intense)
         mine = dirty(root)
         scopes = [w for t in plan["tasks"] for w in t["writes"]]
@@ -656,6 +657,20 @@ def reject(run, tid, why):
     return 1
 
 
+TESTISH = re.compile(r"(^|[/_.-])(tests?|specs?)([/_.-]|$)|(?-i:Tests?\.)", re.I)
+
+
+def own_tests(checks, changed):
+    """Test files from this change that its checks use. A guess from the words of each command: a path, a.py::test,
+    the module form a.b, a file name or pattern, or a folder."""
+    def used(word, p):
+        word = os.path.normpath(word.split("::")[0])
+        return (p in (word, word.replace(".", "/") + ".py") or fnmatch.fnmatch(os.path.basename(p), word)
+                or p.startswith(word + "/"))
+    return sorted(p for p, mode in changed.items() if mode != "000000" and TESTISH.search(p)
+                  and any(used(w, p) for c in checks for w in argv(c)))
+
+
 def cmd_land(a):
     root = repo_root()
     with locked(root):
@@ -667,9 +682,11 @@ def cmd_land(a):
         if not wt.exists():
             st["fresh"] = True
             return reject(run, a.id, "its worktree is gone")
-        links = [l.rstrip("/") for l in plan.get("link", [])]
         # Snapshot the files themselves. What the worker committed, staged or said is irrelevant.
-        git("add", "-A", "--", ".", *(f":(exclude,literal){l}" for l in links), cwd=wt)
+        git("add", "-A", "--", ".", cwd=wt)
+        links = [":(literal)" + l.rstrip("/") for l in plan.get("link", [])]
+        if links:  # taken out afterwards, because "add" fails on an exclude that .gitignore also covers
+            git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *links, cwd=wt)
         tree = out("write-tree", cwd=wt).strip()
         raw = out("diff-tree", "-r", "-z", "--no-renames", st["base"], tree, cwd=wt).split("\0")
         changed = {p: meta.split()[1] for meta, p in zip(raw[::2], raw[1::2])}
@@ -692,6 +709,9 @@ def cmd_land(a):
 
         reset_integration(run)
         checks = plan.get("setup", []) + t["verify"]  # the reset removed whatever setup had made
+        own = own_tests(t["verify"], changed)
+        if own:  # the worker's tests on the old code: do they notice that the change is missing?
+            git("--literal-pathspecs", "checkout", "-q", commit, "--", *own, cwd=run.integ)
         before = run_checks(checks, run.integ)
         reset_integration(run)
         m = git("merge", "-q", "--no-ff", "-m", f"megaswarm: land {a.id}", commit, cwd=run.integ, check=False)
@@ -707,17 +727,21 @@ def cmd_land(a):
             reset_integration(run)
             why = after["text"] if not after["ok"] else "missing artifacts: " + ", ".join(missing)
             return reject(run, a.id, "checks failed on a clean merge (files ignored by git do not come along)\n" + why)
+        evidence = ("passed before too" if before["ok"] else "failed before, pass now") + (
+            " (worker's own tests)" if own else "")
         run.s["head"] = merged
         st.update(status="landed", fail="", files=sorted(changed), checks=after["ran"], commit=commit,
-                  evidence="failed before, pass now" if not before["ok"] else "passed before too",
+                  evidence=evidence,
                   minutes=round((time.time() - st["since"]) / 60, 1))
         run.log(f"land {a.id}")
         run.save()
         reset_integration(run)
         shutil.rmtree(wt, ignore_errors=True)
-        print(f"LANDED {a.id}: {len(changed)} file(s). Checks {st['evidence']}")
+        print(f"LANDED {a.id}: {len(changed)} file(s). Checks: {evidence}")
         if before["ok"]:
             print("  WEAK EVIDENCE: the same checks passed without this change. Have the reviewer look here first")
+        elif own:
+            print("  The worker wrote or changed these tests. Have the reviewer read them: " + ", ".join(own[:5]))
         warn_drift(run)
         print("ready now: " + (", ".join(ready(run)) or "nothing"))
         if all(x["status"] in ("landed", "dropped") for x in run.s["tasks"].values()):
@@ -770,6 +794,10 @@ def cmd_amend(a):
         higher = [f"{k} {was[k]} to {now[k]}" for k in was if now[k] > was[k]]
         if higher and not a.raise_limits:
             raise Stop(f"this raises limits ({', '.join(higher)}). Pass --raise-limits only if the user agreed to it")
+        gone = {i for i, st in run.s["tasks"].items() if st["status"] == "dropped" and new[i] == old[i]}
+        for tid, t in new.items():
+            if tid not in gone and gone & set(t.get("deps", [])):
+                raise Stop(f"{tid} depends on a dropped task: {', '.join(sorted(gone & set(t['deps'])))}")
         lost = set(run.s["plan"].get("protected", [])) - set(plan.get("protected", []))
         if lost:
             raise Stop(f"protected paths cannot be removed during a run: {', '.join(sorted(lost))}")
