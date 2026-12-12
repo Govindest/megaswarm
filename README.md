@@ -6,19 +6,9 @@ xQc yelled "swarm it" at a room full of agents and it became a meme. This is the
 
 The main one, `/megaswarm`, splits a build into a task graph and gives every agent its own copy of the repo. When an agent says "done", nobody listens. A script diffs its files, merges them and runs the tests. Only then does the work count.
 
-```text
-Worker 1 says: done! It wrote nothing.
-REJECTED tax: no file changed. Whatever the agent reported, there is nothing to land
+<p align="center"><img src="assets/demo.svg" alt="Recording: the gate rejects an agent that wrote nothing, rejects one that edited the test, and lands the one that did the job" width="760"></p>
 
-Worker 1 tries again. It edits the test so that it passes.
-REJECTED tax: contract broken, restore these files:
-  tests/test_tax.py is protected
-
-Worker 2 does the job.
-LANDED tip: 1 file(s). Checks failed before, pass now
-```
-
-That is real output. See it yourself in about ten seconds, with no model and no tokens: `sh demo/gate.sh`
+That is a recording of the real gate. The misbehaving workers are scripted, so you can run it yourself with no model and no tokens: `sh demo/gate.sh`
 
 ## Install
 
