@@ -16,7 +16,10 @@ You are the orchestrator. You plan, launch, land and report. Workers write the c
 
 ## 1. Decide if this deserves a swarm
 
-Read enough code to name the pieces. Swarm when three or more pieces can be built at the same time in different files, and each is real work: an hour or more for a person. If the whole job is a few hundred lines, one piece, or a chain where each step needs the last, say so in one line and build it yourself, with tests. In our own benchmark one agent did jobs that size just as well, faster and with fewer tokens. If the user still wants a swarm after hearing that, or asked for the gate, go ahead.
+Read enough code to name the pieces. A swarm costs about six times the tokens of one agent, so it has to buy something:
+
+- **Build it yourself, no swarm,** when one agent could write the whole thing in one go (up to roughly a thousand lines), when it is one piece, or when each step needs the last. Say so in one line, then do it with tests. In our benchmark a single agent did jobs this size as well, and several times faster.
+- **Swarm** when three or more pieces can be built at the same time in different files and the whole is too big for that. Also when the user wants the gate, or still wants a swarm after hearing the cost.
 
 Not a git repository, no commits, or no Python: say which, then split the work yourself without the gate and tell the user the checks were not mechanical.
 

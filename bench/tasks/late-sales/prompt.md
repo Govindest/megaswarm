@@ -1,0 +1,1 @@
+Shops say sales rung up late in the evening are not on the right line of the weekly report, and on Sundays they are missing from it altogether. Fix it. The tests pass today, so they are missing the problem.
