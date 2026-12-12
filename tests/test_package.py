@@ -61,11 +61,14 @@ class Package(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d).resolve() / "a b"
             (d / ".megaswarm").mkdir(parents=True)
-            ev = json.dumps({"agent_id": "x", "cwd": str(d), "tool_input": {"file_path": str(d / "f")}})
+            (d / "sub").mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=d, check=True)
+            ev = json.dumps({"agent_id": "x", "agent_type": "megaswarm:worker", "cwd": str(d), "tool_input": {"file_path": str(d / "f")}})
             r = run(d, "/nonexistent", ev)
             self.assertEqual((0, "", ""), (r.returncode, r.stdout, r.stderr))
             (d / ".megaswarm/state.json").write_text('{"plan": {"tasks": []}, "tasks": {}, "head": "x"}')
             self.assertIn('"deny"', run(d, ROOT, ev).stdout)
+            self.assertIn('"deny"', run(d / "sub", ROOT, ev).stdout, "started from a subfolder")
             self.assertEqual(0, run(d, "/nonexistent", ev).returncode, "exit 2 would block every edit")
 
     def test_agents_cannot_spawn_agents(self):

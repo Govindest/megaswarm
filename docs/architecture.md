@@ -28,9 +28,9 @@ Task states: `pending` to `running` (spawn), `running` to `landed` (land accepts
 ## What `land` does
 
 1. Stages the whole worktree and compares the tree with the commit the task started from. The agent's own commits, staging and report do not matter.
-2. Refuses an empty diff, any path outside `writes`, any `protected` path, symlinks that leave the repository, and nested repositories.
+2. Refuses an empty diff, any path outside `writes`, any `protected` path, symlinks that leave the repository or point into `.git` or protected files, and nested repositories.
 3. Runs the task's checks on the integration branch **without** the change.
-4. Merges the change there and runs the checks again. Files ignored by git are not part of the merge, so leftovers cannot help.
+4. Merges the change there and runs the checks again. Before each round the checkout is wiped clean, ignored files included, and the plan's `setup` commands run again. Leftovers cannot help.
 5. Accepts and moves the branch forward, or resets to the last accepted commit and puts the failure output in the next contract.
 
 Step 3 gives each task an evidence label. `failed before, pass now` means the checks noticed the change. `passed before too` is weak, and the reviewer is told to start there.

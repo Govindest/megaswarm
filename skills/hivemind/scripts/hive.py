@@ -13,13 +13,16 @@ KINDS = ["decision", "interface", "finding", "assume", "task", "blocker", "hando
 # A net for obvious mistakes, not a secret scanner.
 SECRET = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b|\bgh[pousr]_\w{30,}|\bgithub_pat_\w{30,}"
-    r"|\bsk-[\w-]{20,}|\bxox[abprs]-[\w-]{10,}|\beyJ[\w-]{10,}\.[\w-]{10,}\.|://[^/\s:]+:[^@\s]+@"
-    r"|(?i:\b(?:password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*['\"]?[^\s'\"]{8,})")
+    r"|\bsk[-_][\w-]{20,}|\bxox[abprs]-[\w-]{10,}|\beyJ[\w-]{10,}\.[\w-]{10,}\.|://[^/\s:]+:[^@\s]+@"
+    r"|(?i:(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)\b['\"]?\s*[:=]\s*['\"]?[^\s'\"]{8,})")
 
 
 def root():
     r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    return Path(r.stdout.strip() if r.returncode == 0 else ".").resolve()
+    top = Path(r.stdout.strip() if r.returncode == 0 else ".").resolve()
+    if "/.megaswarm/wt/" in top.as_posix() + "/":
+        sys.exit("hive.py: this is a worker's worktree and will be deleted. Run it from the main checkout")
+    return top
 
 
 def digest(p):

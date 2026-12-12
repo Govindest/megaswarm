@@ -18,8 +18,8 @@ class Hive(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_(self, *a, ok=True):
-        r = subprocess.run([sys.executable, HIVE, *a], cwd=self.d, capture_output=True, text=True)
+    def run_(self, *a, ok=True, cwd=None):
+        r = subprocess.run([sys.executable, HIVE, *a], cwd=cwd or self.d, capture_output=True, text=True)
         self.assertEqual(ok, r.returncode == 0, r.stdout + r.stderr)
         return r.stdout + r.stderr
 
@@ -40,8 +40,14 @@ class Hive(unittest.TestCase):
         self.assertIn("not a file in this project", self.run_("add", "decision", "x", "--file", "/etc/hosts", ok=False))
         self.assertIn("no open note", self.run_("close", "9", "--why", "x", ok=False))
         for s in ["AKIA" + "A" * 16, "ghp_" + "a" * 36, "password = hunter2hunter2", "postgres://u:pw@h/db",
-                  "-----BEGIN RSA PRIVATE KEY-----", "sk-ant-" + "a" * 30]:
+                  "-----BEGIN RSA PRIVATE KEY-----", "sk-ant-" + "a" * 30, "sk_live_" + "a" * 24,
+                  "DB_PASSWORD=hunter2hunter2", "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI", '{"password": "supersecret123"}',
+                  "client_secret = abcdefgh1234"]:
             self.assertIn("credential", self.run_("add", "assume", s, ok=False), s)
+        wt = self.d / ".megaswarm/wt/a"
+        wt.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q"], cwd=wt, check=True)
+        self.assertIn("will be deleted", self.run_("add", "assume", "x", ok=False, cwd=wt))
         self.run_("add", "decision", "rotate the token weekly; password rules live in auth.py")
 
     def test_damaged_line_is_skipped_and_reported(self):

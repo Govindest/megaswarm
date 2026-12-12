@@ -48,10 +48,10 @@ Save JSON to `.megaswarm/plan.json`:
 ```
 
 - `writes`: tasks that can run together must not share files. Give shared files such as a route table to one later task.
-- `protected`: existing tests and anything else no worker may touch.
+- `protected`: existing tests and anything else no worker may touch. A plain folder name covers everything in it.
 - `verify`: plain commands, no pipes or `&&`. Each should fail now and pass once the task is done. Top-level `verify` is the whole suite.
-- `link`: ignored dependency folders to share with worktrees. `setup`: commands to run in each new worktree.
-- Profiles: `light` 2 at once and 4 agents in total, `standard` 3 and 10, `intense` 8 and 24. Use `intense` only if the user asked to go big. `budget` can lower any limit.
+- `link`: ignored dependency folders to share with worktrees. `setup`: commands to run in each new worktree and before each round of checks, so prefer `link` for slow installs.
+- Profiles: `light` 2 at once and 4 agents in total, `standard` 3 and 10, `intense` 8 and 24. Use `intense` only if the user asked to go big. `budget` can lower any limit. Raising one mid-run takes `amend --raise-limits`, and only if the user agreed.
 
 Then `MEGA check .megaswarm/plan.json`. Fix errors and take its advice. Start with the `--run` list it prints: `MEGA start .megaswarm/plan.json --run '...' --run '...'`. That list is every command the gate will execute, so it has to stay visible.
 
