@@ -9,7 +9,7 @@ hooks:
     - matcher: "Edit|Write|NotebookEdit"
       hooks:
         - type: command
-          command: python3 "${CLAUDE_SKILL_DIR}/scripts/mega.py" hook
+          command: python3 "${CLAUDE_SKILL_DIR}/scripts/mega.py" hook || true
 ---
 
 # megaswarm
