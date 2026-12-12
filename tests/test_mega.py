@@ -194,8 +194,7 @@ class Lifecycle(Repo):
         for line in ["?? src/a.py", "?? src/b.py", "?? src/c.py", " M notes.txt", "?? scratch.txt"]:
             self.assertIn(line, status)
         self.mega("clean")
-        self.assertNotIn("megaswarm", self.git("branch", "--list"))
-        self.assertEqual(1, len(self.git("worktree", "list").splitlines()))
+        self.assertFalse((self.r / ".megaswarm/wt").exists() or (self.r / ".megaswarm/repo.git").exists())
         self.assertEqual("mine\n", (self.r / "scratch.txt").read_text())
 
     def test_commands_must_be_visible_at_start(self):
@@ -293,7 +292,7 @@ class Lifecycle(Repo):
     def test_failed_setup_leaves_nothing_behind(self):
         self.assertIn("setup failed", self.start(plan(task("a"), setup=["git nope"]), code=1))
         self.assertFalse((self.r / ".megaswarm/state.json").exists())
-        self.assertNotIn("megaswarm", self.git("branch", "--list"))
+        self.assertFalse((self.r / ".megaswarm/repo.git").exists())
 
     def test_unicode_spaces_delete_and_binary(self):
         self.write("src/gone.py", "x")
@@ -310,6 +309,44 @@ class Lifecycle(Repo):
         self.assertFalse((self.r / "src/gone.py").exists())
         self.assertEqual("é", (self.r / "src/naïve file.py").read_text())
         self.assertEqual(bytes(range(256)), (self.r / "src/blob.bin").read_bytes())
+
+
+    def test_git_directory_is_never_written(self):
+        """Codex's default sandbox makes .git read-only, and it is yours anyway."""
+        def snap():
+            return {p: p.read_bytes() for p in (self.r / ".git").rglob("*") if p.is_file()}
+        before = snap()
+        self.start(plan(task("a")))
+        self.do("a")
+        self.mega("finish", "--apply")
+        self.mega("clean")
+        after = snap()
+        self.assertEqual([], [str(p) for p in before.keys() | after.keys() if before.get(p) != after.get(p)])
+
+    def test_runs_from_a_linked_worktree_and_inside_a_git_hook(self):
+        other = self.r.parent / "linked"
+        self.git("worktree", "add", "-q", str(other))
+        main, self.r = self.r, other
+        env = {"GIT_DIR": str(main / ".git"), "GIT_INDEX_FILE": "nope"}
+        os.environ.update(env)
+        try:
+            self.start(plan(task("a")))
+            self.do("a")
+            self.mega("finish", "--apply")
+        finally:
+            for k in env:
+                del os.environ[k]
+        self.assertTrue((other / "src/a.py").exists())
+        self.assertFalse((main / "src/a.py").exists())
+
+    def test_local_excludes_still_apply(self):
+        (self.r / ".git/info").mkdir(exist_ok=True)
+        (self.r / ".git/info/exclude").write_text("*.log\n")
+        self.start(plan(task("a")))
+        self.mega("spawn", "a")
+        self.good("a")
+        self.write("debug.log", "x", self.wt("a"))
+        self.mega("land", "a")
 
 
 class Adversarial(Repo):
@@ -482,8 +519,10 @@ class Adversarial(Repo):
         self.write("src/a.py", "user wrote this meanwhile\n")
         self.assertIn("NOT APPLIED", self.mega("finish", "--apply", code=1))
         self.assertEqual("user wrote this meanwhile\n", (self.r / "src/a.py").read_text())
-        self.mega("clean")
-        self.assertIn("megaswarm/", self.git("branch", "--list"))
+        self.assertIn("git apply", self.mega("clean"))
+        (self.r / "src/a.py").unlink()
+        self.git("apply", str(next((self.r / ".megaswarm").glob("result-*.patch"))))
+        self.assertIn("return 'a'", (self.r / "src/a.py").read_text())
 
     def test_clean_refuses_to_lose_work(self):
         self.start(plan(task("a")))

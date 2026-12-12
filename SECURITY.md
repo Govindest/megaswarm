@@ -4,7 +4,7 @@ Report a vulnerability through GitHub's private reporting on this repository (Se
 
 ## What runs on your machine
 
-Two Python files with no dependencies: `skills/megaswarm/scripts/mega.py` and `skills/hivemind/scripts/hive.py`. They call `git` and the check commands in your plan. They open no network connections and collect nothing. Everything they write goes into `.megaswarm/` in your project, except `finish --apply`, which changes your checkout, and one `megaswarm/<run>` git branch.
+Two Python files with no dependencies: `skills/megaswarm/scripts/mega.py` and `skills/hivemind/scripts/hive.py`. They call `git` and the check commands in your plan. They open no network connections and collect nothing. Everything they write goes into `.megaswarm/` in your project, including a private clone of the repository. The one exception is `finish --apply`, which changes files in your checkout. Your `.git` is only read.
 
 ## Enforced by code
 

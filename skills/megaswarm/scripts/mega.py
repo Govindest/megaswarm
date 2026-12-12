@@ -5,7 +5,7 @@ It validates a task graph, gives each task its own git worktree, and lands a tas
 only after this process has diffed the files against the contract and run the checks.
 No command here reads an agent's report, so "done!" cannot move a task forward.
 
-Never pushes, never commits to your branch, never touches your index. Exit codes:
+Works in a private clone under .megaswarm/. Never writes to your .git, never pushes. Exit codes:
 0 ok, 1 a gate said no, 2 invalid input or wrong state.
 """
 import argparse
@@ -268,9 +268,10 @@ def plan_commands(plan):
 def git(*args, cwd, check=True, data=None):
     # Scratch commits skip the user's hooks and signing. The final result is left
     # uncommitted in their checkout, so their hooks still see it when they commit.
-    cmd = ["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", "-c", "core.quotepath=false",
+    cmd = ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", "-c", "core.quotepath=false",
            "-c", "user.name=megaswarm", "-c", "user.email=megaswarm@localhost", *args]
-    r = subprocess.run(cmd, cwd=str(cwd), input=data, capture_output=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # e.g. GIT_DIR inside a hook
+    r = subprocess.run(cmd, cwd=str(cwd), input=data, capture_output=True, env=env)
     if check and r.returncode:
         raise Stop(f"git {' '.join(args[:3])} failed: {r.stderr.decode(errors='replace').strip()}")
     return r
@@ -305,7 +306,7 @@ class Run:
             self.s = json.loads(self.path.read_text("utf-8"))
             self.s["plan"]["tasks"], self.s["tasks"], self.s["head"]
         except (ValueError, KeyError, TypeError) as e:
-            raise Stop(f"{self.path} is damaged ({e!r}). Work is still on branches megaswarm/* and in {self.dir}/wt")
+            raise Stop(f"{self.path} is damaged ({e!r}). Work is still in {self.dir}/wt and {self.repo}")
         return self
 
     def save(self):
@@ -315,6 +316,18 @@ class Run:
 
     def log(self, msg):
         self.s["log"].append([int(time.time()), msg])
+
+    @property
+    def repo(self):
+        return self.dir / "repo.git"
+
+    def scrap(self):
+        """Delete the scratch clone and its worktrees. Both exist only because a run made them."""
+        for p in (self.dir / "wt", self.repo, self.dir / "briefs"):
+            shutil.rmtree(p, ignore_errors=True)
+
+    def patch(self):
+        return git("diff", "--binary", "--full-index", "--no-renames", self.s["base"], self.s["head"], cwd=self.repo).stdout
 
     @property
     def integ(self):
@@ -371,10 +384,9 @@ def warn_drift(run):
 
 def add_worktree(run, path, ref, branch=None):
     if path.exists():
-        git("worktree", "remove", "--force", "--force", str(path), cwd=run.root, check=False)
-        shutil.rmtree(path, ignore_errors=True)
-    git("worktree", "prune", cwd=run.root)
-    git("worktree", "add", "-q", *(["-b", branch] if branch else ["--detach"]), str(path), ref, cwd=run.root)
+        shutil.rmtree(path)
+    git("worktree", "prune", cwd=run.repo)
+    git("worktree", "add", "-q", *(["-b", branch] if branch else ["--detach"]), str(path), ref, cwd=run.repo)
     prepare(run, path)
 
 
@@ -501,11 +513,16 @@ def cmd_start(a):
                  "plan": plan, "spawns": 0, "dirty": mine, "amendments": [], "reviews": [], "log": [],
                  "tasks": {t["id"]: {"status": "pending", "attempts": 0, "fail": "", "fresh": True}
                            for t in plan["tasks"]}}
+        run.scrap()
         try:
+            git("clone", "-q", "--bare", str(root), str(run.repo), cwd=root)
+            exclude = Path(out("rev-parse", "--git-common-dir", cwd=root).strip()) / "info/exclude"
+            if (root / exclude).is_file():
+                (run.repo / "info").mkdir(exist_ok=True)
+                shutil.copyfile(root / exclude, run.repo / "info/exclude")
             add_worktree(run, run.integ, base, run.s["branch"])
         except Stop:  # a failed setup command must not leave half a run behind
-            git("worktree", "remove", "--force", str(run.integ), cwd=root, check=False)
-            git("branch", "-D", run.s["branch"], cwd=root, check=False)
+            run.scrap()
             raise
         run.log("started")
         run.save()
@@ -513,7 +530,7 @@ def cmd_start(a):
         print("NOTE ", n)
     if mine:
         print(f"NOTE  {len(mine)} uncommitted file(s) are left alone, and workers will not see them")
-    print(f"run {name} from {base[:10]}, branch {run.s['branch']}")
+    print(f"run {name} from {base[:10]}")
     print("ready now: " + ", ".join(waves[0]))
     return 0
 
@@ -672,14 +689,14 @@ def cmd_land(a):
         run.log(f"land {a.id}")
         run.save()
         reset_integration(run)
-        git("worktree", "remove", "--force", str(wt), cwd=root, check=False)
+        shutil.rmtree(wt, ignore_errors=True)
         print(f"LANDED {a.id}: {len(changed)} file(s). Checks {st['evidence']}")
         if before["ok"]:
             print("  WEAK EVIDENCE: the same checks passed without this change. Have the reviewer look here first")
         warn_drift(run)
         print("ready now: " + (", ".join(ready(run)) or "nothing"))
         if all(x["status"] in ("landed", "dropped") for x in run.s["tasks"].values()):
-            print("all tasks settled. Review the branch, then: mega.py finish")
+            print(f"all tasks settled. Have {run.integ} reviewed, then: mega.py finish")
     return 0
 
 
@@ -818,18 +835,17 @@ def cmd_finish(a):
         print(text)
         warn_drift(run)
         if a.apply and not s.get("applied"):
-            patch = git("diff", "--binary", "--full-index", "--no-renames", s["base"], s["head"], cwd=root).stdout
-            r = git("apply", "--whitespace=nowarn", "-", cwd=root, check=False, data=patch)
+            r = git("apply", "--whitespace=nowarn", "-", cwd=root, check=False, data=run.patch())
             if r.returncode:
                 print("NOT APPLIED, your checkout is unchanged: " + r.stderr.decode(errors="replace").strip())
-                print(f"The result is on branch {s['branch']}")
+                print(f"Resolve that and run finish --apply again. The result is safe in {run.integ}")
                 return 1
             s["applied"] = True
             run.log("applied")
             run.save()
             print("Applied to your checkout, uncommitted. Nothing was committed or pushed.")
         elif not a.apply:
-            print(f"Result is on branch {s['branch']}. Use finish --apply to copy it into your checkout")
+            print(f"The result is in {run.integ}. Use finish --apply to copy it into your checkout")
     return 0
 
 
@@ -837,23 +853,16 @@ def cmd_clean(a):
     root = repo_root()
     with locked(root):
         run = Run(root).load()
-        s = run.s
-        if not s.get("applied") and s["head"] != s["base"]:
-            keep = f"branch {s['branch']} kept"
-        else:
-            keep = ""
+        s, kept = run.s, ""
         live = [i for i, t in s["tasks"].items() if t["status"] not in ("landed", "dropped")]
         if live and not a.discard:
             raise Stop(f"unfinished work in: {', '.join(live)}. Add --discard to delete those worktrees", 1)
-        for p in [run.integ] + [run.wt(i) for i in s["tasks"]]:  # only paths this run created
-            if p.exists():
-                git("worktree", "remove", "--force", "--force", str(p), cwd=root, check=False)
-        git("worktree", "prune", cwd=root)
-        if not keep:
-            git("branch", "-D", s["branch"], cwd=root, check=False)
-        shutil.rmtree(run.dir / "briefs", ignore_errors=True)
+        if s["head"] != s["base"] and not s.get("applied"):
+            kept = run.dir / f"result-{s['run']}.patch"
+            kept.write_bytes(run.patch())
+        run.scrap()
         os.replace(run.path, run.dir / f"run-{s['run']}.json")
-    print("cleaned. " + (keep or "scratch branch removed") + f". History stays in {STATE_DIR}/")
+    print("cleaned" + (f". Landed work was never applied, so it is saved: git apply {kept}" if kept else ""))
     return 0
 
 
@@ -919,7 +928,7 @@ def main(args=None):
     add("status", cmd_status, "show the board", (["--json"], {"action": "store_true"}))
     add("finish", cmd_finish, "run the final checks on the combined result",
         (["--apply"], {"action": "store_true", "help": "copy the result into your checkout, uncommitted"}))
-    add("clean", cmd_clean, "remove this run's worktrees", (["--discard"], {"action": "store_true"}))
+    add("clean", cmd_clean, "remove this run's scratch files", (["--discard"], {"action": "store_true"}))
     add("hook", cmd_hook, "PreToolUse hook (reads JSON on stdin)")
     a = ap.parse_args(args)
     if not getattr(a, "why", "x").strip():

@@ -16,7 +16,7 @@ You are the orchestrator. You plan, launch, land and report. Workers write the c
 
 ## 1. Decide if this deserves a swarm
 
-Read enough code to name the pieces. Swarm when three or more pieces can be built at the same time in different files. If it is one piece, or a chain where each step needs the last, say so in one line and build it yourself in order, with tests. More agents do not fix a serial problem.
+Read enough code to name the pieces. Swarm when three or more pieces can be built at the same time in different files, and each is real work: an hour or more for a person. If the whole job is a few hundred lines, one piece, or a chain where each step needs the last, say so in one line and build it yourself, with tests. In our own benchmark one agent did jobs that size just as well, faster and with fewer tokens. If the user still wants a swarm after hearing that, or asked for the gate, go ahead.
 
 Not a git repository, no commits, or no Python: say which, then split the work yourself without the gate and tell the user the checks were not mechanical.
 

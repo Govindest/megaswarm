@@ -37,10 +37,11 @@ Step 3 gives each task an evidence label. `failed before, pass now` means the ch
 
 ## Choices
 
-- **Own worktrees rather than the host's.** Claude Code's `isolation: worktree` starts from the remote's default branch unless configured otherwise, and Codex documents no equivalent for subagents. A dependent task has to start from work that just landed, so `mega.py` makes its own.
+- **A private clone in `.megaswarm/`, not your `.git`.** Workers get worktrees of that clone. The first version used worktrees of your repository, and a live Codex run failed because its sandbox makes `.git` read-only. The clone also means no stray branches, and cleaning up is deleting one folder.
+- **Not the host's worktrees.** Claude Code's `isolation: worktree` starts from the remote's default branch unless configured otherwise, and Codex documents no equivalent for subagents. A dependent task has to start from work that just landed.
 - **Contracts are files.** The orchestrator passes one line, "read this file". It does not retype a page for every agent.
 - **No shell in checks, and every command listed at start.** Otherwise approving `mega.py` once would mean approving whatever a plan contains.
-- **The result lands uncommitted.** Scratch commits skip your git hooks, and your own commit does not.
+- **The result lands uncommitted.** Your git hooks run when you commit it, not on scratch commits.
 - **No token accounting.** A script cannot see tokens. It counts agent attempts and minutes, and the report says so.
 - **One run at a time per checkout.**
 
