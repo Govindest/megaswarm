@@ -54,6 +54,8 @@ class PlanRules(unittest.TestCase):
         self.assertIn("can run at the same time", self.errs(plan(a, mid, task("b", ["src/b.py"], deps=["m"]),
                                                                  task("z", ["src/b.py"], deps=["a"]))))
 
+        self.assertEqual("", self.errs(plan(a, mid, task("c", ["src/b.py"], deps=["m"]))), "indirect dependency counts")
+
     def test_overlap_globs(self):
         yes = [("src/**", "src/a/b.py"), ("src/", "src/x"), ("*.py", "a.py"), ("**/x.py", "a/b/x.py"),
                ("SRC/a.py", "src/A.py"), ("src/*/i.ts", "src/a/*"), ("**", "a"), ("./a.py", "a.py"), ("a/**/b", "a/b")]
@@ -82,6 +84,11 @@ class PlanRules(unittest.TestCase):
             self.assertIn("command", self.errs(plan(task("a", verify=[bad]))), bad)
         self.assertIn("'verify' is required", self.errs(plan({**task("a"), "verify": []})))
         self.assertIn("'accept' is required", self.errs(plan({**task("a"), "accept": []})))
+
+    def test_quoted_punctuation_is_fine(self):
+        self.assertEqual(["pytest", "-k", "a|b; c"], mega.argv("pytest -k 'a|b; c'"))
+        for bad in ["x 2>&1", "x;y", "a&&b", "x <y", "(x)"]:
+            self.assertRaises(ValueError, mega.argv, bad)
 
     def test_budget_can_only_shrink(self):
         self.assertIn("ceiling", self.errs(plan(task("a"), budget={"max_parallel": 99})))
@@ -369,6 +376,20 @@ class Adversarial(Repo):
         self.good("a")
         self.write("local.cfg", "x", self.wt("a"))
         self.assertIn("files ignored by git do not come along", self.mega("land", "a", code=1))
+
+    def test_promised_artifact_must_exist(self):
+        self.start(plan(task("a", ["src/**"], artifacts=["src/a.md"])))
+        self.mega("spawn", "a")
+        self.good("a")
+        self.assertIn("missing artifacts: src/a.md", self.mega("land", "a", code=1))
+
+    def test_final_checks_ignore_leftovers_from_task_checks(self):
+        self.write("tests/t_a.py", "open('local.cfg', 'w').close(); import src.a\n")
+        self.write("tests/t_all.py", "import pathlib; assert pathlib.Path('local.cfg').exists()\n")
+        self.commit()
+        self.start(plan(task("a", verify=["python3 -c 'import sys; sys.path.insert(0, \".\"); exec(open(\"tests/t_a.py\").read())'"])))
+        self.do("a")
+        self.assertIn("combined result fails", self.mega("finish", code=1))
 
     def test_symlink_escape(self):
         self.start(plan(task("a", ["src/**"])))

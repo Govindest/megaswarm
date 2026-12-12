@@ -36,7 +36,6 @@ PROFILES = {
 VERIFY_TIMEOUT = 600
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,39}\Z")
 NOOP = {"true", ":", "echo", "printf", "exit", "false", "sleep"}
-SHELLY = re.compile(r"[|&;<>`]|\$\(")
 STATE_DIR = ".megaswarm"
 
 
@@ -109,7 +108,9 @@ def load_plan(path):
 
 def argv(cmd):
     """Split a check into argv. Checks run without a shell, so shell syntax is an error."""
-    if SHELLY.search(cmd):
+    lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+    lex.whitespace_split, lex.commenters = True, ""
+    if "`" in cmd or "$(" in cmd or any(set(tok) <= set("();<>|&") for tok in lex if tok):
         raise ValueError("shell syntax is not supported; use one plain command per entry or a script file")
     parts = shlex.split(cmd)
     if not parts:
