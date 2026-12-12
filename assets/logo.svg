@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" role="img" aria-label="MEGASWARM: many dots reach a gate, only some pass">
+  <style>
+    .ink{fill:#1f2328}.dim{fill:#8b949e}.bar{fill:#e5484d}.ok{fill:#2da44e}
+    @media (prefers-color-scheme:dark){.ink{fill:#f0f6fc}.dim{fill:#6e7681}.bar{fill:#ff6369}.ok{fill:#3fb950}}
+    text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800}
+  </style>
+  <g class="dim">
+    <circle cx="28" cy="40" r="6"/><circle cx="52" cy="22" r="5"/><circle cx="58" cy="58" r="7"/><circle cx="84" cy="38" r="6"/>
+    <circle cx="36" cy="84" r="7"/><circle cx="72" cy="88" r="5"/><circle cx="100" cy="68" r="7"/><circle cx="24" cy="118" r="5"/>
+    <circle cx="54" cy="122" r="6"/><circle cx="90" cy="114" r="7"/><circle cx="112" cy="94" r="5"/><circle cx="110" cy="24" r="5"/>
+    <circle cx="70" cy="146" r="5"/><circle cx="106" cy="140" r="6"/>
+  </g>
+  <rect class="bar" x="132" y="12" width="8" height="58" rx="2"/>
+  <rect class="bar" x="132" y="98" width="8" height="60" rx="2"/>
+  <g class="ok"><circle cx="136" cy="84" r="7"/><circle cx="162" cy="84" r="7"/><circle cx="188" cy="84" r="7"/></g>
+  <text class="ink" x="222" y="103" font-size="54" textLength="470" lengthAdjust="spacingAndGlyphs">MEGASWARM</text>
+</svg>
