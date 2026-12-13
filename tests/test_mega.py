@@ -124,6 +124,8 @@ class Repo(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", "t")
         self.git("config", "user.email", "t@t")
+        # Otherwise the setup commit leaves git tidying .git in the background.
+        self.git("config", "maintenance.auto", "false")
         self.write("src/__init__.py", "")
         for t in "abc":
             self.write(f"tests/t_{t}.py", f"import sys; sys.path.insert(0, '.')\nfrom src import {t}\nassert {t}.f() == '{t}'\n")
