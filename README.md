@@ -12,8 +12,6 @@ That is a recording of the real gate. The misbehaving workers are scripted, so y
 
 ## Install
 
-> **Not published yet.** Until this note is gone, use the path of your local copy instead of `Govindest/megaswarm`.
-
 **Claude Code plugin**
 
 ```text
